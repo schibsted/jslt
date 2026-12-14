@@ -163,7 +163,7 @@ things) some of the ways Schibsted uses JSLT.
 
 [Visual Studio syntax highlighter](https://marketplace.visualstudio.com/items?itemName=jarno-rajala.jslt-lang) for JSLT.
 
-[JSLT Studio Intellij](https://github.com/DineshSolanki/jslt-intellij-plugin).
+[IntelliJ JSLT plugin](https://github.com/DineshSolanki/jslt-intellij-plugin).
 
 [Apache Camel JSLT component](https://camel.apache.org/components/latest/jslt-component.html).
 
