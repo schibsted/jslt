@@ -41,6 +41,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.BooleanNode;
 import com.schibsted.spt.data.jslt.Module;
 import com.schibsted.spt.data.jslt.Callable;
+import com.schibsted.spt.data.jslt.CoverageListener;
 import com.schibsted.spt.data.jslt.Function;
 import com.schibsted.spt.data.jslt.Expression;
 import com.schibsted.spt.data.jslt.JsltException;
@@ -68,9 +69,12 @@ public class ParserImpl {
   private static ExpressionImpl compileImport(Collection<Function> functions,
                                              ParseContext parent,
                                              String jslt) {
+    if (parent.getCoverageListener() != null)
+      parent.getCoverageListener().imported(parent.getSource(), jslt);
     try (Reader reader = parent.getResolver().resolve(jslt)) {
       ParseContext ctx = new ParseContext(functions, jslt, parent.getResolver(), parent.getNamedModules(), parent.getFiles(), parent.getPreparationContext(), parent.getObjectFilter());
       ctx.setParent(parent);
+      ctx.setCoverageListener(parent.getCoverageListener());
       return compileModule(ctx, new JsltParser(reader));
     } catch (IOException e) {
       throw new JsltException("Couldn't read resource " + jslt, e);
@@ -109,7 +113,36 @@ public class ParserImpl {
     return impl;
   }
 
+  // every expression position reports to the coverage listener, if any
   private static ExpressionNode node2expr(ParseContext ctx, SimpleNode node) {
+    ExpressionNode expr = node2plainExpr(ctx, node);
+    CoverageListener coverageListener = ctx.getCoverageListener();
+    if (coverageListener == null)
+      return expr;
+    Token last = node.jjtGetLastToken();
+    return CoverageNode.position(expr, coverageListener, makeLocation(ctx, node),
+                                 last.endLine, last.endColumn);
+  }
+
+  // an expression whose truth value decides what happens next
+  private static ExpressionNode node2condition(ParseContext ctx,
+                                               SimpleNode node, String kind) {
+    return condition(ctx, node2expr(ctx, node), node, kind);
+  }
+
+  private static ExpressionNode condition(ParseContext ctx,
+                                          ExpressionNode expr,
+                                          SimpleNode node, String kind) {
+    CoverageListener coverageListener = ctx.getCoverageListener();
+    if (coverageListener == null)
+      return expr;
+    Token last = node.jjtGetLastToken();
+    return CoverageNode.condition(expr, coverageListener, kind, makeLocation(ctx, node),
+                                  last.endLine, last.endColumn);
+  }
+
+  private static ExpressionNode node2plainExpr(ParseContext ctx,
+                                               SimpleNode node) {
     if (node.id != JsltParserTreeConstants.JJTEXPR)
       throw new JsltException("INTERNAL ERROR: Wrong type of node: " + node);
 
@@ -142,6 +175,7 @@ public class ParserImpl {
     if (node.jjtGetNumChildren() == 1) // it's just the base
       return first;
 
+    first = condition(ctx, first, getChild(node, 0), "or");
     ExpressionNode second = node2orexpr(ctx, getChild(node, 1));
     return new OrOperator(first, second, makeLocation(ctx, node));
   }
@@ -155,6 +189,7 @@ public class ParserImpl {
     if (node.jjtGetNumChildren() == 1) // it's just the base
       return first;
 
+    first = condition(ctx, first, getChild(node, 0), "and");
     ExpressionNode second = node2andexpr(ctx, getChild(node, 1));
     return new AndOperator(first, second, makeLocation(ctx, node));
   }
@@ -302,7 +337,7 @@ public class ParserImpl {
       LetExpression[] thenelse = buildLets(ctx, node);
 
       return new IfExpression(
-        node2expr(ctx, (SimpleNode) node.jjtGetChild(0)),
+        node2condition(ctx, (SimpleNode) node.jjtGetChild(0), "if"),
         thenelse,
         node2expr(ctx, (SimpleNode) node.jjtGetChild(thenelse.length + 1)),
         letelse,
@@ -476,7 +511,7 @@ public class ParserImpl {
     if (node.jjtGetNumChildren() > 2 + lets.length) {
       // there is an if expression, so what we thought was the loopExpr
       // was actually the ifExpr
-      ifExpr = loopExpr;
+      ifExpr = condition(ctx, loopExpr, getLastChild(node), "filter");
       // now get the correct loopExpr
       loopExpr = node2expr(ctx, (SimpleNode) getChild(node, node.jjtGetNumChildren() - 2));
     }
@@ -713,7 +748,8 @@ public class ParserImpl {
                                                    SimpleNode pair,
                                                    List<PairExpression> pairs) {
     if (pair != null && pair.id == JsltParserTreeConstants.JJTPAIR) {
-      ExpressionNode key = node2expr(ctx, (SimpleNode) pair.jjtGetChild(0));
+      // not a coverage position: the key must stay a plain literal
+      ExpressionNode key = node2plainExpr(ctx, (SimpleNode) pair.jjtGetChild(0));
       ExpressionNode val = node2expr(ctx, (SimpleNode) pair.jjtGetChild(1));
 
       pairs.add(new PairExpression(key, val, makeLocation(ctx, pair)));
@@ -738,7 +774,7 @@ public class ParserImpl {
 
     ExpressionNode ifExpr = null;
     if (node.jjtGetNumChildren() > lets.length + 3) // there is an if
-      ifExpr = node2expr(ctx, getLastChild(node));
+      ifExpr = node2condition(ctx, getLastChild(node), "filter");
 
     return new ObjectComprehension(loopExpr, lets, keyExpr, valueExpr, ifExpr,
                                    makeLocation(ctx, node),

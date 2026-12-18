@@ -19,3 +19,5 @@ target/
 # IntelliJ Idea project files
 .idea
 *.iml
+node_modules/
+package-lock.json

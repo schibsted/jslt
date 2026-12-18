@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.Collection;
+import java.util.function.Function;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -41,10 +42,17 @@ public class QueryTest extends TestBase {
 
   @Test
   public void check() {
+    check(input, query, output, variables, Parser::compileString);
+  }
+
+  // shared with CoverageQueryTest, which compiles the same cases another way
+  static void check(String input, String query, String output,
+                    Map<String, JsonNode> variables,
+                    Function<String, Expression> compiler) {
     try {
       JsonNode context = mapper.readTree(input);
 
-      Expression expr = Parser.compileString(query);
+      Expression expr = compiler.apply(query);
       JsonNode actual = expr.apply(variables, context);
       if (actual == null)
         throw new JsltException("Returned Java null");

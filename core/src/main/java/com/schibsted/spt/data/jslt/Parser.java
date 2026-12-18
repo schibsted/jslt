@@ -134,16 +134,18 @@ public class Parser {
   private ResourceResolver resolver;
   private Map<String, Module> modules;
   private JsonFilter objectFilter;
+  private CoverageListener coverageListener; // null: no instrumentation
 
   private Parser(String source, Reader reader, Collection<Function> functions,
                  ResourceResolver resolver, Map<String, Module> modules,
-                 JsonFilter filter) {
+                 JsonFilter filter, CoverageListener coverageListener) {
     this.functions = functions;
     this.source = source;
     this.reader = reader;
     this.resolver = resolver;
     this.modules = modules;
     this.objectFilter = filter;
+    this.coverageListener = coverageListener;
   }
 
   /**
@@ -153,7 +155,7 @@ public class Parser {
   public Parser(Reader reader) {
     this("<unknown>", reader, Collections.EMPTY_SET,
          new ClasspathResourceResolver(), new HashMap(),
-         new DefaultJsonFilter());
+         new DefaultJsonFilter(), null);
   }
 
   /**
@@ -162,7 +164,7 @@ public class Parser {
    */
   public Parser withSource(String thisSource) {
     return new Parser(thisSource, reader, functions, resolver, modules,
-                      objectFilter);
+                      objectFilter, coverageListener);
   }
 
   /**
@@ -170,7 +172,7 @@ public class Parser {
    */
   public Parser withFunctions(Collection<Function> theseFunctions) {
     return new Parser(source, reader, theseFunctions, resolver, modules,
-                      objectFilter);
+                      objectFilter, coverageListener);
   }
 
   /**
@@ -178,7 +180,7 @@ public class Parser {
    */
   public Parser withResourceResolver(ResourceResolver thisResolver) {
     return new Parser(source, reader, functions, thisResolver, modules,
-                      objectFilter);
+                      objectFilter, coverageListener);
   }
 
   /**
@@ -189,7 +191,7 @@ public class Parser {
    */
   public Parser withNamedModules(Map<String, Module> thisModules) {
     return new Parser(source, reader, functions, resolver, thisModules,
-                      objectFilter);
+                      objectFilter, coverageListener);
   }
 
   /**
@@ -201,7 +203,7 @@ public class Parser {
   public Parser withObjectFilter(String filter) {
     Expression parsedFilter = Parser.compileString(filter);
     return new Parser(source, reader, functions, resolver, modules,
-                      new JsltJsonFilter(parsedFilter));
+                      new JsltJsonFilter(parsedFilter), coverageListener);
   }
 
   /**
@@ -212,7 +214,19 @@ public class Parser {
    */
   public Parser withObjectFilter(JsonFilter filter) {
     return new Parser(source, reader, functions, resolver, modules,
-                      filter);
+                      filter, coverageListener);
+  }
+
+  /**
+   * Create a new Parser whose expressions report their execution to
+   * the given listener, for measuring which parts of the JSLT a set of
+   * inputs exercises. Imported modules are covered too. Without a
+   * listener (the default) expressions are not instrumented at all.
+   * See docs/api.md.
+   */
+  public Parser withCoverageListener(CoverageListener listener) {
+    return new Parser(source, reader, functions, resolver, modules,
+                      objectFilter, listener);
   }
 
   /**
@@ -223,6 +237,7 @@ public class Parser {
                                         new ArrayList(),
                                         new PreparationContext(),
                                         objectFilter);
+    ctx.setCoverageListener(coverageListener);
     return ParserImpl.compileExpression(ctx, new JsltParser(reader));
   }
 }

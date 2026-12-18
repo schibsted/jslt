@@ -1,0 +1,37 @@
+// points as in a coverage dump -> [{from, to, cls, title}], offsets into text, one per distinct range, in the order of the points
+def ranges(source, text, points)
+  let lines = split($text, "\n")
+  let starts = [for (zip-with-index($lines)) .index + sum([for ($lines[0 : .index]) size(.)])]
+  let name = string($source)
+  let len = size($text)
+
+  let ranged = [for ($points)
+    let start = if (.line < 1) null else $starts[.line - 1]
+    let end = if (.endLine < 1) null else $starts[.endLine - 1]
+    let from = if ($start == null) null else $start + .column - 1
+    let to = if ($end == null) null else $end + .endColumn
+    {"from": $from, "to": $to, "p": .}
+    if (string(.source) == $name and $from != null and $to != null and $from >= 0 and $to <= $len and $to > $from)]
+
+  let keys = [for ($ranged) string(.from) + ":" + string(.to)]
+
+  [for (zip-with-index($ranged))
+    let s = .value
+    let contained = [for ($ranged) .p if (.from >= $s.from and .to <= $s.to)]
+    let own = [for ($ranged) .p if (.from == $s.from and .to == $s.to)]
+    let positions = [for ($contained) . if (.outcome == null)]
+    let branches = [for ($contained) . if (.outcome != null)]
+    let missed = [for ($contained) string(.line) + ":" + string(.column) + " " + .kind + (if (.outcome == null) "" else "=" + string(.outcome)) if (.hit == false)]
+    let kinds = [for ($own) .kind]
+    let summary = string(size([for ($positions) . if (.hit)])) + " of " + size($positions) + " positions, " + size([for ($branches) . if (.hit)]) + " of " + size($branches) + " branch outcomes covered"
+    {
+      "from": $s.from,
+      "to": $s.to,
+      "cls": if (size([for ($own) . if (.hit == false and .outcome == null)]) > 0) "cov-miss" else if (size([for ($own) . if (.hit == false)]) > 0) "cov-part" else "cov-hit",
+      "title": join([for (zip-with-index($kinds)) .value if (index-of($kinds, .value) == .index)], " / ") + ": " + $summary
+        + (if (size($missed) > 0) "; missed " + join($missed[0 : 3], ", ") + (if (size($missed) > 3) ", and " + (size($missed) - 3) + " more" else "") else "")
+    }
+    if (index-of($keys, $keys[.index]) == .index)]
+
+// as a transform: {source, text, points} -> the ranges
+ranges(.source, .text, .points)

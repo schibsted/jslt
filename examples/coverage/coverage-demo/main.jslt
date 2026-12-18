@@ -1,0 +1,8 @@
+// a small program for coverage-open.mjs: it imports index.jslt, and its input takes only some of the branches
+import "index.jslt" as item
+
+{
+  "size": item:size(.n),
+  "label": if (.label) uppercase(.label) else "none",
+  "note": "<b>&"
+}

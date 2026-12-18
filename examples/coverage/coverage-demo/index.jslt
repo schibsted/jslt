@@ -1,0 +1,1 @@
+def size(n) if ($n > 10) "big" else "small"
