@@ -23,6 +23,7 @@ import java.util.Collection;
 import java.util.Collections;
 import com.schibsted.spt.data.jslt.Module;
 import com.schibsted.spt.data.jslt.Callable;
+import com.schibsted.spt.data.jslt.CoverageListener;
 import com.schibsted.spt.data.jslt.Function;
 import com.schibsted.spt.data.jslt.JsltException;
 import com.schibsted.spt.data.jslt.ResourceResolver;
@@ -68,6 +69,10 @@ public class ParseContext {
    * Filter used to determine what object key/value pairs to keep.
    */
   private JsonFilter objectFilter;
+  /**
+   * Receives coverage events; null when not measuring coverage.
+   */
+  private CoverageListener coverageListener;
 
   public ParseContext(Collection<Function> extensions, String source,
                       ResourceResolver resolver,
@@ -191,6 +196,14 @@ public class ParseContext {
 
   public void registerJsltFile(JstlFile file) {
     files.add(file);
+  }
+
+  public CoverageListener getCoverageListener() {
+    return coverageListener;
+  }
+
+  public void setCoverageListener(CoverageListener coverageListener) {
+    this.coverageListener = coverageListener;
   }
 
   public JsonFilter getObjectFilter() {

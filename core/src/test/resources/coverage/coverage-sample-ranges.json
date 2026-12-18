@@ -1,0 +1,56 @@
+[
+ {
+  "from": 140,
+  "to": 239,
+  "cls": "cov-hit",
+  "title": "ObjectExpression: 8 of 9 positions, 1 of 2 branch outcomes covered; missed 6:16 if=false, 6:47 LiteralExpression"
+ },
+ {
+  "from": 152,
+  "to": 165,
+  "cls": "cov-hit",
+  "title": "FunctionExpression: 2 of 2 positions, 0 of 0 branch outcomes covered"
+ },
+ {
+  "from": 162,
+  "to": 164,
+  "cls": "cov-hit",
+  "title": "DotExpression: 1 of 1 positions, 0 of 0 branch outcomes covered"
+ },
+ {
+  "from": 178,
+  "to": 219,
+  "cls": "cov-hit",
+  "title": "IfExpression: 4 of 5 positions, 1 of 2 branch outcomes covered; missed 6:16 if=false, 6:47 LiteralExpression"
+ },
+ {
+  "from": 182,
+  "to": 188,
+  "cls": "cov-part",
+  "title": "DotExpression / if: 1 of 1 positions, 1 of 2 branch outcomes covered; missed 6:16 if=false"
+ },
+ {
+  "from": 190,
+  "to": 207,
+  "cls": "cov-hit",
+  "title": "FunctionExpression: 2 of 2 positions, 0 of 0 branch outcomes covered"
+ },
+ {
+  "from": 200,
+  "to": 206,
+  "cls": "cov-hit",
+  "title": "DotExpression: 1 of 1 positions, 0 of 0 branch outcomes covered"
+ },
+ {
+  "from": 213,
+  "to": 219,
+  "cls": "cov-miss",
+  "title": "LiteralExpression: 0 of 1 positions, 0 of 0 branch outcomes covered; missed 6:47 LiteralExpression"
+ },
+ {
+  "from": 231,
+  "to": 237,
+  "cls": "cov-hit",
+  "title": "LiteralExpression: 1 of 1 positions, 0 of 0 branch outcomes covered"
+ }
+]

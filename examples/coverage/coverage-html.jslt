@@ -1,0 +1,42 @@
+// a coverage dump {sources, imports, points} -> {"<source>.html": page}: one static page per source, linked to each other
+import "coverage-ranges.jslt" as r
+
+def esc(s) replace(replace(replace(replace(string($s), "&", "&amp;"), "<", "&lt;"), ">", "&gt;"), "\"", "&quot;")
+def page-name(source) replace(string($source), "[^A-Za-z0-9._-]", "_") + ".html"
+def pct(hit, total) if ($total == 0) "-" else string(floor(100 * $hit / $total)) + "%"
+def link(name) "<a href=\"" + esc(page-name($name)) + "\">" + esc($name) + "</a>"
+
+def css() "body{margin:.6em;font:13px/1.4 sans-serif}nav{margin:0 0 .6em}nav a,nav b{margin-right:.8em}h2{font-size:14px;margin:.2em 0}p{margin:.2em 0 .6em}pre{font:12px/1.4 ui-monospace,Menlo,monospace;margin:0;padding:.5em;border:1px solid #ccc;overflow:auto}.cov-hit{background:#c8e6c9}.cov-miss{background:#ffcdd2}.cov-part{background:#fff59d}@media (prefers-color-scheme:dark){body{background:#1e1e1e;color:#ddd}pre{border-color:#555}a{color:#8ab4f8}.cov-hit{background:#1b5e20}.cov-miss{background:#8e2420}.cov-part{background:#7a6b00}}"
+
+// the text of a range with the ranges inside it nested, outermost first: spans are {from, to, cls, title}
+def paint(spans, text, from, to)
+  let top = [for ($spans)
+    let s = .
+    $s
+    if (size([for ($spans) . if (.from <= $s.from and .to >= $s.to and (.from != $s.from or .to != $s.to))]) == 0)]
+  join([for (zip-with-index($top))
+    let t = .value
+    let prev = if (.index == 0) $from else $top[.index - 1].to
+    esc($text[$prev : $t.from]) + "<span class=\"" + $t.cls + "\" title=\"" + esc($t.title) + "\">"
+      + paint([for ($spans) . if (.from >= $t.from and .to <= $t.to and (.from != $t.from or .to != $t.to))], $text, $t.from, $t.to)
+      + "</span>"
+  ], "") + esc($text[(if (size($top) == 0) $from else $top[size($top) - 1].to) : $to])
+
+def stats(points, name)
+  let own = [for ($points) . if (string(.source) == $name)]
+  let positions = [for ($own) . if (.outcome == null)]
+  let branches = [for ($own) . if (.outcome != null)]
+  "positions " + pct(size([for ($positions) . if (.hit)]), size($positions)) + ", branches " + pct(size([for ($branches) . if (.hit)]), size($branches))
+
+def page(name, text, names, imports, points)
+  "<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>" + esc($name) + " - JSLT coverage</title><style>" + css() + "</style></head><body>\n"
+  + "<nav>" + join([for ($names) (if (. == $name) "<b>" + esc(.) + "</b>" else link(.))], " ") + "</nav>\n"
+  + "<h2>" + esc($name) + "</h2>\n<p>" + stats($points, $name)
+  + (if (size($imports) > 0) " · imports " + join([for ($imports) link(.)], ", ") else "") + "</p>\n"
+  + "<pre>" + paint(r:ranges($name, $text, $points), $text, 0, size($text)) + "</pre>\n</body></html>\n"
+
+let names = [for (.sources) .key]
+let imports = get-key(., "imports", {})
+let points = .points
+
+{for (.sources) page-name(.key) : page(.key, .value, $names, get-key($imports, .key, []), $points)}

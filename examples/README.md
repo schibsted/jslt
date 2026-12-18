@@ -147,3 +147,7 @@ https://stackoverflow.com/questions/39585360/rename-fields-in-nested-arrays-usin
 
 If you want something more hardcore, look at [solving the N-queens
 problem in JSLT](queens.jslt)
+
+## Code coverage 
+
+HTML report, rendered by JSLT itself from the JSON dump: [coverage](coverage/).
